@@ -5,7 +5,7 @@ Copyright 2021--2023 Michael Hayes, UCECE
 """
 
 from .expr import expr, equation, ExprTuple, ExprList
-from .functions import Function, Derivative, sin, exp
+from .functions import Function, Derivative
 from .nexpr import DiscreteTimeDomainExpression
 from .differenceequation import DifferenceEquation
 from .discretetime import n, z, seq
@@ -13,7 +13,7 @@ from .sequence import Sequence
 from .symbols import f
 from .transfer import transfer
 from .utils import isiterable
-from .sym import oo, j, pi, dt
+from .sym import oo, pi, dt
 import sympy as sym
 from warnings import warn
 
@@ -182,11 +182,8 @@ class DLTIFilter(object):
     def frequency_response(self, var=None, images=oo, **assumptions):
         """Return frequency response."""
 
-        if self.is_moving_average:
-            N = len(self.b)
-            return sin(N * pi * f * dt) / sin(pi * f * dt) \
-                * exp(-j * pi * f * (N - 1) * dt) * N * self.b[0] / self.a[0]
-
+        # Evaluate the transfer function directly; the sine-ratio form for
+        # equal FIR taps is singular at integer multiples of the sample rate.
         return self.transfer_function().DTFT(var, images, **assumptions)
 
     def phase_response(self):
