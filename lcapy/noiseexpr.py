@@ -174,10 +174,15 @@ class NoiseExpression(Expr):
     def __ne__(self, x):
         return not (self == x)
 
-    def rms(self):
-        """Calculate rms value."""
+    def _power_spectrum(self):
+        """One-sided power density, including the case of complex amplitudes."""
 
-        P = sym.integrate(self.expr**2, (self.var, 0, sym.oo))
+        return symsimplify(self.expr * sym.conjugate(self.expr))
+
+    def rms(self):
+        """Calculate rms value from the one-sided power density."""
+
+        P = sym.integrate(self._power_spectrum(), (self.var, 0, sym.oo))
         if self.var == omegasym:
             P /= 2 * sym.pi
         rms = sym.sqrt(P)
@@ -210,12 +215,14 @@ class NoiseExpression(Expr):
 
         fs = 1 / td[0]
         vf = arange(N // 2 + 1) * fs / N
-        Sn = self(f).evaluate(vf)
+        amplitude = abs(self(f).evaluate(vf))
 
         x = random.randn(N)
         X = fft.rfft(x)
 
-        Y = X * sqrt(Sn * fs / 2)
+        # A unit-variance white sequence has a one-sided PSD of 2/fs.
+        # Apply the target amplitude per root Hz, not its square root.
+        Y = X * amplitude * sqrt(fs / 2)
         y = fft.irfft(Y)
         return y
 
@@ -239,8 +246,8 @@ class NoiseExpression(Expr):
         return self
 
     def psd(self):
-        # FIXME, the units are wrong
-        return self ** 2
+        # FIXME, this retains the amplitude-domain wrapper and its units.
+        return self.__class__(self._power_spectrum(), nid=self.nid)
 
     def autocorrelation(self):
         # Convert to two-sided spectrum
