@@ -119,12 +119,7 @@ class ThreePort(object):
     def Isc(self):
         """Return current vector with all ports short-circuited
         (i.e., Vn = 0)"""
-        Y = self.Y
-        Voc = self.Voc
-
-        Isc = LaplaceDomainCurrentMatrix(
-            [Voc[m] * Y[m, m] for m in range(len(Voc))])
-        return Isc
+        return LaplaceDomainCurrentMatrix(self.Y * self.Voc.sympy)
 
     @property
     def Y(self):
@@ -282,8 +277,7 @@ class ThreePort(object):
         Y = self.Y + MP.Y
         Isc = self.Isc + MP.Isc
         Z = Y.Z
-        Voc = LaplaceDomainVoltageMatrix(
-            [LaplaceDomainVoltage(Isc[m] * Z[m, m]) for m in range(len(Isc))])
+        Voc = LaplaceDomainVoltageMatrix(Z * Isc.sympy)
         return ThreePort(Z, Voc)
 
     def series(self, MP, port=None):
