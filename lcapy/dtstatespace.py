@@ -188,20 +188,31 @@ class DTStateSpace(StateSpaceBase):
         return ZDomainMatrix(E)
 
     @cached_property
+    def is_stable(self):
+        """True if all discrete-time poles are strictly inside the unit disk."""
+
+        if self.is_symbolic:
+            return None
+
+        from numpy.linalg import eigvals
+
+        return bool((abs(eigvals(self.A.evaluate())) < 1).all())
+
+    @cached_property
     def controllability_gramian(self):
         """Controllability gramian matrix."""
 
         from scipy import linalg
 
+        if not self.is_stable:
+            raise ValueError('Discrete-time Gramians require a stable numeric model')
+
         B = self.B.evaluate()
-        Q = -B @ B.T
+        Q = B @ B.conj().T
 
-        # Find Wc given A @ Wc + Wc @ A.T = Q
-        # Wc > o if (A, B) controllable
+        # scipy solves A @ Wc @ A.H - Wc + Q = 0.
         Wc = linalg.solve_discrete_lyapunov(self.A.evaluate(), Q)
-
-        # Wc should be symmetric positive semi-definite
-        Wc = (Wc + Wc.T) / 2
+        Wc = (Wc + Wc.conj().T) / 2
 
         return Matrix(Wc)
 
@@ -229,15 +240,15 @@ class DTStateSpace(StateSpaceBase):
 
         from scipy import linalg
 
+        if not self.is_stable:
+            raise ValueError('Discrete-time Gramians require a stable numeric model')
+
         C = self.C.evaluate()
-        Q = -C.T @ C
+        Q = C.conj().T @ C
 
-        # Find Wo given A.T @ Wo + Wo @ A = Q
-        # Wo > o if (C, A) observable
-        Wo = linalg.solve_discrete_lyapunov(self.A.evaluate().T, Q)
-
-        # Wo should be symmetric positive semi-definite
-        Wo = (Wo + Wo.T) / 2
+        # scipy solves A.H @ Wo @ A - Wo + Q = 0 with A.H as its input.
+        Wo = linalg.solve_discrete_lyapunov(self.A.evaluate().conj().T, Q)
+        Wo = (Wo + Wo.conj().T) / 2
 
         return Matrix(Wo)
 
