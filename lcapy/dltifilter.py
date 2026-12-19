@@ -373,16 +373,19 @@ class DLTIFilter(object):
         - If `ic` is `None` the initial conditions are assumed to be zero.
         """
 
-        from numpy import arange, ndarray
+        from numpy import arange, asarray, ndarray
 
         if (ic is None and ni is None and isinstance(x, ndarray)
                 and self.a.symbols == {} and self.b.symbols == {}):
 
             from scipy.signal import lfilter
 
-            # Calculate numerical response
-            b = self.b.fval
-            a = self.a.fval
+            # Preserve complex coefficients, but keep the real-valued
+            # SciPy path when both coefficient sets are exactly real.
+            b = asarray(self.b.cval)
+            a = asarray(self.a.cval)
+            if not (b.imag.any() or a.imag.any()):
+                b, a = b.real, a.real
             return lfilter(b, a, x)
 
         if ic is None:
