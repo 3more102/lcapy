@@ -38,62 +38,39 @@ class Polytwoport(Matrix):
         return obj
 
     @classmethod
-    def shunt(cls, *args):
-        """The args are shunt admittances to the common node, for example:
+    def _neutral_shunt(cls, admittances, ground_admittance=0):
+        N = len(admittances)
+        total = Add(*admittances, ground_admittance)
+        if total.is_zero is True:
+            raise ValueError('Cannot eliminate a neutral with zero total neutral admittance')
 
-         X = Polytwoport.shunt('Ya', 'Yb', 'Yc')
-
-        """
-
-        args = [expr(arg).expr for arg in args]
-        N = len(args)
-
-        Ysum = Add(*args)
-
-        I = Matrix.eye(N)
-        C = Matrix.zeros(N)
-
-        for i in range(N):
-            for j in range(N):
-                if i == j:
-                    C[i, j] = args[i]
-                else:
-                    C[i, j] = - args[i] * args[j] / Ysum
-
-        obj = cls(Matrix.zeros(2 * N))
-        obj.A = I
-        obj.C = C
-        obj.D = I
+        # Eliminate Vneutral using KCL: total * Vneutral = sum(Yi * Vi).
+        # Each phase current is Ii = Yi * (Vi - Vneutral).
+        Y = Matrix(admittances)
+        obj = cls(Matrix.eye(2 * N))
+        obj.C = Matrix.diag(*admittances) - Y * Y.T / total
         return obj
 
     @classmethod
+    def shunt(cls, *args):
+        """Build a shunt with phase admittances to a floating neutral."""
+
+        admittances = [expr(arg).expr for arg in args]
+        return cls._neutral_shunt(admittances)
+
+    @classmethod
     def star(cls, *args):
-        """The args are shunt admittances to the common node, for example:
+        """Build a three-phase shunt with an optional ground path.
 
-         X = Polytwoport.star('Yas', 'Ybs', 'Ycs', 'Ysg')
-
+        Supply the three phase admittances followed by the neutral-to-ground
+        admittance (zero for an open ground path).
         """
 
-        args = [expr(arg).expr for arg in args]
-        N = len(args) - 1
-
-        if N != 3:
+        if len(args) != 4:
             raise ValueError('Can only handle N=3')
 
-        I = Matrix.eye(N)
-
-        d1 = Add(*args[0:-1])
-        d = Add(*args)
-        Yas, Ybs, Ycs, Ysg = args
-
-        obj = cls(Matrix.zeros(2 * N))
-        obj.A = I
-        obj.B = I * 0
-        obj.C = Matrix(((Yas * d1,  -Yas * Ybs, -Yas * Ycs),
-                        (-Yas * Ybs,  Ybs * d1,  -Ybs * Ycs),
-                        (-Yas * Ycs, -Ybs * Ycs,  Ycs * d1))) / d
-        obj.D = I
-        return obj
+        admittances = [expr(arg).expr for arg in args]
+        return cls._neutral_shunt(admittances[:-1], admittances[-1])
 
     @property
     def N_phases(self):
