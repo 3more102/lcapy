@@ -64,14 +64,13 @@ class DLTIFilter(object):
         N = expr(K)
         for z1 in Z:
             N *= (z - z1)
-        b = N.coeffs()
-
         D = expr(1)
         for p in P:
             D *= (z - p)
-        a = D.coeffs()
 
-        return cls(b, a)
+        # Convert powers of z together so that relative degree becomes
+        # the appropriate leading zero coefficients in z**(-1).
+        return cls.from_transfer_function(transfer(N, D))
 
     @classmethod
     def from_transfer_function(cls, H, normalize=True):
