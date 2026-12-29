@@ -99,11 +99,13 @@ class NetfileMixin(object):
         # Switch context to capture new symbol definitions
         if self.context is not None:
             state.switch_context(self.context)
-        cpt = self._add(string)
-        self._invalidate()
-        if self.context is not None:
-            state.restore_context()
-        return cpt
+        try:
+            cpt = self._add(string)
+            self._invalidate()
+            return cpt
+        finally:
+            if self.context is not None:
+                state.restore_context()
 
     def _add(self, string, namespace=''):
         """The general form is: 'Name Np Nm symbol'
@@ -170,7 +172,9 @@ class NetfileMixin(object):
 
         if self.context is not None:
             state.switch_context(self.context)
-        for line in lines:
-            self._add(line, namespace)
-        if self.context is not None:
-            state.restore_context()
+        try:
+            for line in lines:
+                self._add(line, namespace)
+        finally:
+            if self.context is not None:
+                state.restore_context()
