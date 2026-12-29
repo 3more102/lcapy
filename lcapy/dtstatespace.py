@@ -258,7 +258,7 @@ class DTStateSpace(StateSpaceBase):
 
         C = self.controllability_matrix_steps(steps)
 
-        xdiff = xfinal - x0
+        xdiff = Matrix(xfinal) - self.A**steps * x0
 
         uflip = C.T * (C * C.T).inv() * xdiff
         return uflip[::-1, :]
@@ -274,7 +274,7 @@ class DTStateSpace(StateSpaceBase):
 
         C = self.controllability_matrix_steps(steps)
 
-        xdiff = xfinal - x0
+        xdiff = Matrix(xfinal) - self.A**steps * x0
 
         return (xdiff.T * (C * C.T).inv() * xdiff)[0]
 
