@@ -120,7 +120,8 @@ class DifferenceEquation(DiscreteTimeDomainExpression):
             if self.inputsym in symbols:
                 newrhs += term
 
-        return self.__class__(newlhs, newrhs, **self.assumptions)
+        return self.__class__(newlhs, newrhs, self.inputsym,
+                              self.outputsym, **self.assumptions)
 
 
 def difference_equation(lhs, rhs, inputsym='x', outputsym='y', **assumptions):
