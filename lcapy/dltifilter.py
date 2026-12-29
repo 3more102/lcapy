@@ -250,12 +250,17 @@ class DLTIFilter(object):
            left=False
               ic : list with initial values y[0], y[1], ...
               xic : list with initial values x[0], x[1], ...
-           If no ic or xic are given symbolic expressions are used
+           If no ic or xic are given symbolic expressions are used.
+           For left-sided input history, include enough samples for
+           both the numerator and denominator orders.  A legacy
+           denominator-length history is accepted, treating any
+           additional older input samples as zero.
         """
 
         from .sym import zsym
 
         Nl = len(self.a)
+        Nx = max(Nl, len(self.b)) if left else Nl
 
         # default values for ic
         if ic is None:
@@ -270,7 +275,7 @@ class DLTIFilter(object):
         # default values for xic
         if xic is None:
             xic = []
-            n_pos = range(-1, -Nl, -1)
+            n_pos = range(-1, -Nx, -1)
             if not left:
                 n_pos = range(0, Nl - 1)
             for k in n_pos:
@@ -286,9 +291,11 @@ class DLTIFilter(object):
         if len(ic) != Nl - 1:
             raise ValueError('Expecting %d initial conditions for ic, got %d'
                              % (Nl - 1, len(ic)))
-        if len(xic) != Nl - 1:
+        if len(xic) == Nl - 1 and Nx > Nl:
+            xic = tuple(xic) + (0,) * (Nx - Nl)
+        elif len(xic) != Nx - 1:
             raise ValueError('Expecting %d initial conditions for xic, got %d'
-                             % (Nl - 1, len(ic)))
+                             % (Nx - 1, len(xic)))
 
         # Initial condition y[-1], y[-2], .....
         if left:
@@ -300,19 +307,20 @@ class DLTIFilter(object):
                 denom += az
                 # Numerator for Yi(z)
                 y0 = 0 * z
-                x0 = 0 * z
                 for i in range(0, k):
                     y0 += ic[i] * z**(i + 1)
-                    x0 += xic[i] * z**(i + 1)
-                # ic conditions
                 num -= az * y0
-                # xic conditions
-                if len(self.b) >= k + 1:
-                    num += x0 * self.b[k] * z**(-k)
+
+            # Input history follows numerator order independently.
+            for k in range(1, len(self.b)):
+                x0 = 0 * z
+                for i in range(0, k):
+                    x0 += xic[i] * z**(i + 1)
+                num += x0 * self.b[k] * z**(-k)
 
             # Collect with respect to positive powers of the variable z
-            num = num.sympy * zsym**(Nl - 1)
-            denom = denom.sympy * zsym**(Nl - 1)
+            num = num.sympy * zsym**(Nx - 1)
+            denom = denom.sympy * zsym**(Nx - 1)
 
         # Initial condition y[0], y[1], .....
         else:
@@ -352,7 +360,11 @@ class DLTIFilter(object):
            left=False
               ic : list with initial values y[0], y[1], ...
               xic : list with initial values x[0], x[1], ...
-           If no ic or xic are given symbolic expressions are used
+           If no ic or xic are given symbolic expressions are used.
+           For left-sided input history, include enough samples for
+           both the numerator and denominator orders.  A legacy
+           denominator-length history is accepted, treating any
+           additional older input samples as zero.
         """
 
         Yzi = self.zdomain_initial_response(
