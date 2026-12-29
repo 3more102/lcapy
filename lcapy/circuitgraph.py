@@ -363,7 +363,7 @@ class CircuitGraph(object):
     def draw(self, filename=None, axes=None):
         """Use matplotlib to draw circuit graph."""
 
-        from matplotlib.pyplot import subplots, savefig
+        from matplotlib.pyplot import subplots
 
         if axes is None:
             fig, axes = subplots(1)
@@ -376,10 +376,11 @@ class CircuitGraph(object):
 
         edge_labels = dict([((u, v), d['name'])
                             for u, v, d in G.edges(data=True)])
-        nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels)
+        nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels, ax=axes)
 
         if filename is not None:
-            savefig(filename, bbox_inches='tight')
+            # A SubFigure's figure attribute is its root Figure.
+            axes.figure.figure.savefig(filename, bbox_inches='tight')
 
     @property
     def is_planar(self):
