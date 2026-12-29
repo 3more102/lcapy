@@ -411,6 +411,9 @@ class Sequence(ExprList, SeqDomain):
         {0, 0, 1, 2, 3, 0} -> {1, 2, 3}"""
 
         vals = self.vals
+        if not vals:
+            # The empty sequence already represents zero.
+            return self.__class__(())
 
         m1 = 0
         while m1 < len(vals) and vals[m1] == 0:
