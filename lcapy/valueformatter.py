@@ -42,15 +42,14 @@ class ValueFormatter(object):
         rexpr = re(expr)
         iexpr = im(expr)
         istr = self._do1(iexpr, unit, aslatex)
+        if iexpr == 1:
+            # Remove the whole displayed coefficient, preserving its unit.
+            # Scientific format may use more than one character for unity.
+            istr = istr[len(self._do1(iexpr, '', aslatex)):]
         if rexpr == 0:
-            if iexpr == 1:
-                return jstr
             return jstr + istr
 
         rstr = self._do1(rexpr, '', aslatex)
-        istr = self._do1(iexpr, unit, aslatex)
-        if iexpr == 1:
-            istr = istr[1:]
         return rstr + ' + ' + jstr + istr
 
     def _do1(self, expr, unit, aslatex):
