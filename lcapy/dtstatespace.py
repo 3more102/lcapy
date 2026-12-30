@@ -296,7 +296,7 @@ class DTStateSpace(StateSpaceBase):
         """Return zero state response for input u (this assumes
         the initial conditions are zero)."""
 
-        u = self._make_input(u)
+        u = self.u if u is None else DiscreteTimeDomainMatrix(u)
         U = u.ZT()
 
         return (self.G * U).IZT()
