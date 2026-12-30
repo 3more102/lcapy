@@ -43,6 +43,9 @@ class Fitter(object):
 
         if ranges is None:
             ranges = {}
+        else:
+            # Default bounds belong only to this fit, not the caller.
+            ranges = ranges.copy()
 
         if param_min is None:
             param_min = 0 if positive else -1e9
