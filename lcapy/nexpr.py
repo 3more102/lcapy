@@ -162,7 +162,7 @@ class DiscreteTimeDomainExpression(DiscreteTimeDomain, SequenceExpression):
 
         This performs a search between n=n1 and n=n2."""
 
-        return self.seq((n1, n2)).extent()
+        return self.seq((n1, n2)).extent
 
     def discrete_time_fourier_transform(self, var=None,
                                         images=oo, **assumptions):

@@ -559,15 +559,13 @@ class Sequence(ExprList, SeqDomain):
                      Sequence([0, 1, 0, 1]).extent = 3
         """
 
-        from numpy import argwhere
-
-        # Note, each element is an Expr.
-        nz = [elt != 0 for elt in self]
-        w = argwhere(nz)
-        if len(w) == 0:
+        # Extent spans the physical indices, including gaps in a sparse
+        # sequence, not the positions of the stored values.
+        nonzero = [index for index, value in zip(self.n, self) if value != 0]
+        if not nonzero:
             return 0
 
-        return (max(w) - min(w))[0] + 1
+        return max(nonzero) - min(nonzero) + 1
 
     def discrete_time_fourier_transform(self, var=None, **assumptions):
         """Convert to Fourier domain using discrete time Fourier transform."""
