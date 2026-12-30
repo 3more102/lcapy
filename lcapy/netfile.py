@@ -168,9 +168,16 @@ class NetfileMixin(object):
         lines = netfile.readlines()
         netfile.close()
 
-        if self.context is not None:
-            state.switch_context(self.context)
-        for line in lines:
-            self._add(line, namespace)
-        if self.context is not None:
-            state.restore_context()
+        # Resolve nested includes relative to the file actually opened,
+        # then restore the caller's directory for subsequent siblings.
+        previous_dirname = self.dirname
+        self.dirname = dirname(netfile.name)
+        try:
+            if self.context is not None:
+                state.switch_context(self.context)
+            for line in lines:
+                self._add(line, namespace)
+            if self.context is not None:
+                state.restore_context()
+        finally:
+            self.dirname = previous_dirname
