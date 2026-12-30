@@ -39,8 +39,8 @@ class SymbolRegistry(AttrDict):
             print("Adding symbol '%s'" % name)
 
         # Don't override if symbol is expr kind.
-        if kind == 'expr' and name in symbol_kinds:
-            return symbol_kinds[name]
+        if kind == 'expr' and name in self:
+            return self[name]
 
         self[name] = symbol
         symbol_kinds[name] = kind
@@ -156,7 +156,6 @@ class SymbolRegistry(AttrDict):
     def kind(self, name):
         """Return the symbol kind or 'unknown' if unknown."""
 
-        try:
-            return symbol_kinds[name]
-        except:
+        if name not in self:
             return 'unknown'
+        return symbol_kinds.get(name, 'unknown')
