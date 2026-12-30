@@ -10,6 +10,22 @@ class LcapyTester(unittest.TestCase):
 
     """
 
+    def test_delay_preserves_sparse_indices(self):
+        x = seq((2, -3, 5), ni=[-4, 1, 7])
+        for d in (-3, 0, 4):
+            with self.subTest(delay=d):
+                y = x.delay(d)
+                self.assertEqual(y.n, [-4+d, 1+d, 7+d])
+                self.assertEqual(y.vals, x.vals)
+                self.assertEqual(y.as_impulses(), x.as_impulses().subs(n, n-d))
+                self.assertEqual(x.n, [-4, 1, 7])
+
+    def test_delay_empty_and_integral_float(self):
+        self.assertEqual(seq(()).delay(5).n, [])
+        self.assertEqual(seq((3, 4), ni=[3, 8]).delay(2.0).n, [5, 10])
+        with self.assertRaises(ValueError):
+            seq((3,)).delay(0.5)
+
     def test_transforms(self):
 
         a = ui(n)
