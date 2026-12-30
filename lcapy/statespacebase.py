@@ -513,8 +513,11 @@ class StateSpaceBase(object):
         Bp = T * self.B
         Cp = self.C * Tinv
 
+        # The changed state coordinates are x_new = T * x_old.
+        # Explicit initial conditions must use those coordinates as well.
+        x0 = None if self._x0 is None else T * self._x0
         return self.__class__(Ap, Bp, Cp, self.D,
-                              self._u, self._y, self._x, self._x0)
+                              self._u, self._y, self._x, x0)
 
     def reduce(self, elim_states, method='truncate'):
         """Perform model reduction given array `elim_states` of
