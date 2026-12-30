@@ -98,6 +98,25 @@ class LcapyTester(unittest.TestCase):
         self.assertEqual(de.lhs, lhs, "DE lhs")
         self.assertEqual(de.rhs, rhs, "DE rhs")
 
+    def test_separate_named_signals(self):
+        de = difference_equation('vout(n) + vin(n-1)',
+                                 'vin(n) + 2*vout(n-1)',
+                                 inputsym='vin', outputsym='vout')
+        separated = de.separate()
+        self.assertEqual(separated.inputsym, 'vin')
+        self.assertEqual(separated.outputsym, 'vout')
+        self.assertEqual(separated.lhs, expr('vout(n) - 2*vout(n-1)'))
+        self.assertEqual(separated.rhs, expr('vin(n) - vin(n-1)'))
+
+    def test_separate_preserves_forcing_terms(self):
+        de = difference_equation('y(n) + 2 + n',
+                                 'x(n) + y(n-1) + 3 + n**2')
+        separated = de.separate()
+        self.assertEqual(separated.lhs, expr('y(n) - y(n-1)'))
+        self.assertEqual(separated.rhs, expr('x(n) + 1 + n**2 - n'))
+        self.assertEqual((de.lhs - de.rhs).simplify(),
+                         (separated.lhs - separated.rhs).simplify())
+
     def test_nexpr(self):
 
         x = seq('{1, _2, 3, 4}').as_impulses()

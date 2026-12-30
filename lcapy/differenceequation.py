@@ -110,17 +110,18 @@ class DifferenceEquation(DiscreteTimeDomainExpression):
             symbols = nexpr(term).symbols
             if self.outputsym in symbols:
                 newlhs += term
-            if self.inputsym in symbols:
+            else:
                 newrhs -= term
 
         for term in self.rhs.as_ordered_terms():
             symbols = nexpr(term).symbols
             if self.outputsym in symbols:
                 newlhs -= term
-            if self.inputsym in symbols:
+            else:
                 newrhs += term
 
-        return self.__class__(newlhs, newrhs, **self.assumptions)
+        return self.__class__(newlhs, newrhs, inputsym=self.inputsym,
+                              outputsym=self.outputsym, **self.assumptions)
 
 
 def difference_equation(lhs, rhs, inputsym='x', outputsym='y', **assumptions):
