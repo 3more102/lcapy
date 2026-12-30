@@ -8,6 +8,38 @@ class LcapyTester(unittest.TestCase):
     """Unit tests for lcapy discrete-time state space analysis
     """
 
+
+    def test_discrete_gramians_satisfy_lyapunov_equations(self):
+        cases = [
+            ([[0.5]], [[2]], [[3]]),
+            ([[0.25, 0.125], [0, -0.5]], [[1], [2]], [[2, -1]]),
+            ([[0.25, 0.125j], [0, -0.5j]], [[1+1j], [2]], [[2, -1j]]),
+            ([[0, 0], [0, 0]], [[2, 1], [1, 3]], [[1, 0], [0, 2]])
+        ]
+        for a, b, c in cases:
+            with self.subTest(a=a, b=b, c=c):
+                A, B, C = np.asarray(a), np.asarray(b), np.asarray(c)
+                ss = DTStateSpace(a, b, c, np.zeros((len(c), len(b[0]))).tolist())
+                Wc, Wo = ss.Wc.numpy, ss.Wo.numpy
+                # Independent summation of the stable discrete-time series.
+                x = B.copy()
+                y = C.copy()
+                wc = np.zeros_like(A, dtype=complex)
+                wo = np.zeros_like(A, dtype=complex)
+                for _ in range(100):
+                    wc += x @ x.conj().T
+                    wo += y.conj().T @ y
+                    x = A @ x
+                    y = y @ A
+                np.testing.assert_allclose(Wc, wc, atol=1e-12, rtol=1e-12)
+                np.testing.assert_allclose(Wo, wo, atol=1e-12, rtol=1e-12)
+                np.testing.assert_allclose(A @ Wc @ A.conj().T - Wc + B @ B.conj().T, 0, atol=1e-12)
+                np.testing.assert_allclose(A.conj().T @ Wo @ A - Wo + C.conj().T @ C, 0, atol=1e-12)
+                np.testing.assert_allclose(Wc, Wc.conj().T, atol=1e-12)
+                np.testing.assert_allclose(Wo, Wo.conj().T, atol=1e-12)
+                self.assertGreaterEqual(np.min(np.linalg.eigvalsh(Wc)), -1e-12)
+                self.assertGreaterEqual(np.min(np.linalg.eigvalsh(Wo)), -1e-12)
+
     def assertEqual2(self, ans1, ans2, comment):
 
         ans1 = ans1.canonical()

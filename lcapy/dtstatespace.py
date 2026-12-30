@@ -194,14 +194,13 @@ class DTStateSpace(StateSpaceBase):
         from scipy import linalg
 
         B = self.B.evaluate()
-        Q = -B @ B.T
+        Q = B @ B.conj().T
 
-        # Find Wc given A @ Wc + Wc @ A.T = Q
-        # Wc > o if (A, B) controllable
+        # Solve A Wc A^H - Wc + B B^H = 0.
         Wc = linalg.solve_discrete_lyapunov(self.A.evaluate(), Q)
 
-        # Wc should be symmetric positive semi-definite
-        Wc = (Wc + Wc.T) / 2
+        # Suppress numerical asymmetry in the Hermitian Gramian.
+        Wc = (Wc + Wc.conj().T) / 2
 
         return Matrix(Wc)
 
@@ -230,14 +229,13 @@ class DTStateSpace(StateSpaceBase):
         from scipy import linalg
 
         C = self.C.evaluate()
-        Q = -C.T @ C
+        Q = C.conj().T @ C
 
-        # Find Wo given A.T @ Wo + Wo @ A = Q
-        # Wo > o if (C, A) observable
-        Wo = linalg.solve_discrete_lyapunov(self.A.evaluate().T, Q)
+        # Solve A^H Wo A - Wo + C^H C = 0.
+        Wo = linalg.solve_discrete_lyapunov(self.A.evaluate().conj().T, Q)
 
-        # Wo should be symmetric positive semi-definite
-        Wo = (Wo + Wo.T) / 2
+        # Suppress numerical asymmetry in the Hermitian Gramian.
+        Wo = (Wo + Wo.conj().T) / 2
 
         return Matrix(Wo)
 
