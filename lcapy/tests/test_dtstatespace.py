@@ -73,3 +73,15 @@ class LcapyTester(unittest.TestCase):
 
         xfinal = ss.state_transfer([[2], [3]], xinitial=[0, 0])
         self.assertEqual(xfinal, [5, 7], "state_transfer")
+
+    def test_reduce_matchdc_discrete(self):
+        from lcapy import DTStateSpace, z
+        from sympy import Rational
+        ss = DTStateSpace([[Rational(1, 4), Rational(1, 5), 0],
+                           [Rational(1, 6), Rational(1, 3), Rational(1, 7)],
+                           [0, Rational(1, 8), Rational(1, 2)]],
+                          [[1, 0], [0, 1], [2, 3]],
+                          [[1, 2, 3]], [[5, 6]])
+        reduced = ss.reduce([1], method='matchdc')
+        for i in range(2):
+            self.assertEqual(reduced.G[i].limit(z, 1), ss.G[i].limit(z, 1))

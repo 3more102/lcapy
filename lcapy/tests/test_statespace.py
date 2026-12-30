@@ -148,3 +148,49 @@ class LcapyTester(unittest.TestCase):
         self.assertEqual(np.allclose(ssb.Wo.numpy, H),
                          True, "Hankel singular values")
         self.assertEqual(ss.eigenvalues, [-1, -2], "eigen values")
+
+    def test_reduce_truncate_preserves_input_output_labels(self):
+        from lcapy.tmatrix import TimeDomainMatrix
+        from lcapy.cmatrix import ConstantDomainMatrix
+        ss = StateSpace([[-2, 1, 0], [1, -3, 1], [0, 1, -4]],
+                        [[1, 0], [0, 1], [2, 3]], [[1, 2, 3]], [[5, 6]],
+                        u=TimeDomainMatrix(['u1(t)', 'u2(t)']),
+                        y=TimeDomainMatrix(['v(t)']),
+                        x=TimeDomainMatrix(['x1(t)', 'x2(t)', 'x3(t)']),
+                        x0=ConstantDomainMatrix([1, 2, 3]))
+        reduced = ss.reduce([1])
+        self.assertEqual(reduced.A, Matrix([[-2, 0], [0, -4]]))
+        self.assertEqual(reduced.B, Matrix([[1, 0], [2, 3]]))
+        self.assertEqual(reduced.C, Matrix([[1, 3]]))
+        self.assertEqual(reduced.D, ss.D)
+        self.assertEqual(reduced.u, ss.u)
+        self.assertEqual(reduced.y, ss.y)
+        self.assertEqual(reduced.x, ss.x[[0, 2], :])
+        self.assertEqual(reduced.x0, ss.x0[[0, 2], :])
+
+    def test_reduce_no_eliminated_states(self):
+        ss = StateSpace([[-2, 1], [1, -3]], [[1], [2]], [[3, 4]], [[0]])
+        for method in ('truncate', 'matchdc'):
+            for indices in ([], [False, False]):
+                with self.subTest(method=method, indices=indices):
+                    reduced = ss.reduce(indices, method=method)
+                    self.assertEqual(reduced.A, ss.A)
+                    self.assertEqual(reduced.B, ss.B)
+                    self.assertEqual(reduced.C, ss.C)
+                    self.assertEqual(reduced.D, ss.D)
+
+    def test_reduce_matchdc(self):
+        ss = StateSpace([[-2, 1, 0], [1, -3, 1], [0, 1, -4]],
+                        [[1, 0], [0, 1], [2, 3]], [[1, 2, 3]], [[5, 6]])
+        reduced = ss.reduce([1], method='matchdc')
+        for i in range(2):
+            self.assertEqual(reduced.G[i].limit(s, 0), ss.G[i].limit(s, 0))
+
+    def test_reduce_reject_invalid_selection(self):
+        ss = StateSpace([[-2, 1], [1, -3]], [[1], [2]], [[3, 4]], [[0]])
+        for indices in ([True], [True, 0], [-1], [2], [0, 1]):
+            with self.subTest(indices=indices):
+                with self.assertRaises(ValueError):
+                    ss.reduce(indices)
+        with self.assertRaises(ValueError):
+            ss.reduce([], method='invalid')

@@ -246,6 +246,10 @@ class DTStateSpace(StateSpaceBase):
         """Observability gramian matrix."""
         return self.observability_gramian
 
+    def _dc_reduction_matrix(self, A22):
+        # At DC in discrete time, x[n+1] equals x[n].
+        return A22 - sym.eye(A22.rows)
+
     def minimum_energy_input(self, steps, xfinal, x0=None):
         """Determine minimum energy (least norm) input vector that results in
         state `xfinal` in `steps` time steps from initial state

@@ -516,6 +516,10 @@ class StateSpaceBase(object):
         return self.__class__(Ap, Bp, Cp, self.D,
                               self._u, self._y, self._x, self._x0)
 
+    def _dc_reduction_matrix(self, A22):
+        # At DC in continuous time, the eliminated state derivative is zero.
+        return A22
+
     def reduce(self, elim_states, method='truncate'):
         """Perform model reduction given array `elim_states` of
         states to remove.
@@ -523,69 +527,57 @@ class StateSpaceBase(object):
         `method` can be `'truncate'` or `'matchdc'`.
         """
 
-        from numpy import arange, array, bool_, hstack, linalg
+        from numpy import bool_, integer
 
-        if isinstance(elim_states[0], (bool, bool_)):
-            elim_states = arange(self.Nx)[elim_states]
-
-        # SymPy fancy indexing requires lists not ndarrays.
-        melim = sorted(list(elim_states))
-        mkeep = []
-
-        for i in range(0, self.Nx):
-            if i not in melim:
-                mkeep.append(i)
-
-        # A1 is a matrix of all columns of A to keep
-        A1 = self.A[:, mkeep[0]]
-        for i in mkeep[1:]:
-            A1 = hstack((A1, self.A[:, i]))
-        A11 = A1[mkeep, :]
-        A21 = A1[melim, :]
-
-        # A2 is a matrix of all columns of A to eliminate
-        A2 = self.A[:, melim[0]]
-        for i in melim[1:]:
-            A2 = hstack((A2, self.A[:, i]))
-        A12 = A2[mkeep, :]
-        A22 = A2[melim, :]
-
-        C1 = self.C[:, mkeep]
-        C2 = self.C[:, melim]
-        B1 = self.B[mkeep, :]
-        B2 = self.B[melim, :]
-        D = self.D
-
-        if method == 'truncate':
-            Ar = A11
-            Br = B1
-            Cr = C1
-            Dr = D
-        elif method == 'matchdc':
-            A22I = linalg.inv(A22)
-
-            Ar = A11 - A12 * A22I * A21
-            Br = B1 - A12 * A22I * B2
-            Cr = C1 - C2 * A22I * A21
-            Dr = D - C2 * A22I * B2
-        else:
+        if method not in ('truncate', 'matchdc'):
             raise ValueError(
                 "Reduction method %s is not supported.  Try 'matchdc' or 'truncate'" % method)
 
+        elim_states = list(elim_states)
+        if elim_states and all(isinstance(i, (bool, bool_)) for i in elim_states):
+            if len(elim_states) != self.Nx:
+                raise ValueError('State-selection mask has wrong length')
+            melim = [i for i, flag in enumerate(elim_states) if flag]
+        else:
+            if any(not isinstance(i, (int, integer)) or
+                   isinstance(i, (bool, bool_)) or i < 0 or i >= self.Nx
+                   for i in elim_states):
+                raise ValueError('State-selection index out of range or invalid')
+            melim = sorted(set(int(i) for i in elim_states))
+
+        mkeep = [i for i in range(self.Nx) if i not in melim]
+        if not melim:
+            return self.__class__(self.A, self.B, self.C, self.D,
+                                  self._u, self._y, self._x, self._x0)
+        if not mkeep:
+            raise ValueError('At least one state must be retained')
+
+        Ar = self.A[mkeep, mkeep]
+        Br = self.B[mkeep, :]
+        Cr = self.C[:, mkeep]
+        Dr = self.D
+
+        if method == 'matchdc':
+            # Keep exact matrix multiplication and symbolic coefficients.
+            A12 = self.A[mkeep, melim]
+            A21 = self.A[melim, mkeep]
+            A22 = self.A[melim, melim]
+            B2 = self.B[melim, :]
+            C2 = self.C[:, melim]
+            A22I = self._dc_reduction_matrix(A22).inv()
+            Ar = Ar - A12 * A22I * A21
+            Br = Br - A12 * A22I * B2
+            Cr = Cr - C2 * A22I * A21
+            Dr = Dr - C2 * A22I * B2
+
         x = self._x
         x0 = self._x0
-        u = self._u
-        y = self._y
         if x is not None:
-            x = array(x)[mkeep]
+            x = x[mkeep, :]
         if x0 is not None:
-            x0 = array(x0)[mkeep]
-        if u is not None:
-            u = array(u)[mkeep]
-        if y is not None:
-            y = array(y)[mkeep]
+            x0 = x0[mkeep, :]
 
-        return self.__class__(Ar, Br, Cr, Dr, u, y, x, x0)
+        return self.__class__(Ar, Br, Cr, Dr, self._u, self._y, x, x0)
 
     def balance_reduce(self, threshold, method='truncate'):
         """Perform balanced model reduction where the states with hankel
