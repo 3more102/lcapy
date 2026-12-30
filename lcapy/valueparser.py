@@ -17,7 +17,10 @@ def value_parser(arg):
         return arg
 
     if arg.endswith('Meg'):
-        arg = arg[0:-2] + 'M'
+        if isfloat(arg[:-3]):
+            arg = arg[:-3] + 'M'
+        else:
+            return arg
     elif arg.endswith('K'):
         arg = arg[0:-1] + 'k'
 
