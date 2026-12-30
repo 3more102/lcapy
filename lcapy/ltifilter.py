@@ -303,8 +303,10 @@ class LTIFilter(object):
         denom = expr(0)
         for k in range(0, N + 1):
 
-            a = factorial(2 * N - k) / (2 ** (N - k) *
-                                        factorial(k) * factorial(N - k))
+            # Keep the symbolic Bessel coefficient exact; Python float
+            # division rounds high-order integer coefficients.
+            a = sym.Rational(factorial(2 * N - k),
+                             2 ** (N - k) * factorial(k) * factorial(N - k))
             denom += a * (s / omega0)**k
 
         numer = denom.limit(s, 0)
