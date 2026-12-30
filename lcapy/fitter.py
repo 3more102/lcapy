@@ -6,7 +6,7 @@ Copyright 2022--2023 Michael Hayes, UCECE
 """
 
 from scipy.optimize import brute, fmin, curve_fit, minimize
-from numpy import iscomplexobj, hstack, zeros, sqrt
+from numpy import atleast_1d, iscomplexobj, hstack, zeros, sqrt
 
 
 class FitterResult(object):
@@ -33,6 +33,8 @@ class Fitter(object):
 
     def _make_defs(self, params, ranges):
 
+        # scipy.optimize.brute returns a scalar for a one-dimensional grid.
+        params = atleast_1d(params)
         defs = {}
         for m, r in enumerate(ranges.items()):
             defs[r[0]] = params[m]
