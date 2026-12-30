@@ -740,22 +740,18 @@ class Sequence(ExprList, SeqDomain):
         return self.__class__(self.vals[0: size], self.n[0: size])
 
     def zeroextend(self):
-        """Extend sequence by adding zeros so that the origin
-        is included.  This is used for printing."""
+        """Extend sequence with zeros to include the origin and fill
+        missing indices.  This is used for printing."""
 
         if self.isempty:
             # Empty sequence (all zero)
             return self.__class__(())
 
-        ni = self.n
-        vals = self.vals
-
-        if ni[0] > 0:
-            vals = [0] * ni[0] + vals
-            ni = range(0, ni[-1] + 1)
-        elif ni[-1] < 0:
-            vals = vals + [0] * -ni[-1]
-            ni = range(ni[0], 1)
+        # A printed sequence is contiguous.  Include the origin and
+        # fill internal gaps without shifting explicitly indexed samples.
+        samples = dict(zip(self.n, self.vals))
+        ni = range(min(0, min(self.n)), max(0, max(self.n)) + 1)
+        vals = [samples.get(i, 0) for i in ni]
 
         return self.__class__(vals, ni,
                               start_trunc=self.start_trunc,
