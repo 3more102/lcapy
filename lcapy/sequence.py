@@ -473,14 +473,14 @@ class Sequence(ExprList, SeqDomain):
     def as_array(self):
         """Numerically evaluate and store as NumPy array."""
 
-        from numpy import array, allclose
+        from numpy import array, all
 
         # If, for some reason, a sequence can have elements that
         # depend on n...
         #vals = array([v1.evaluate(n1) for v1, n1 in zip(self, self.n)])
         vals = array([v1.cval for v1 in self])
 
-        if allclose(vals.imag, 0.0):
+        if all(vals.imag == 0.0):
             vals = vals.real
 
         return vals
@@ -531,21 +531,21 @@ class Sequence(ExprList, SeqDomain):
         If `arg` is iterable, a NumPy array is returned.
 
         """
-        from numpy import array, allclose
+        from numpy import array, all
 
         if ni is None:
             return self.as_array()
         if isiterable(ni):
             vals = array([self(n1).cval for n1 in ni])
 
-            if allclose(vals.imag, 0.0):
+            if all(vals.imag == 0.0):
                 vals = vals.real
 
             return vals
         else:
             val = self(ni).cval
 
-            if allclose(val.imag, 0.0):
+            if val.imag == 0.0:
                 val = val.real
 
             return val
