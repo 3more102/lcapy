@@ -441,7 +441,8 @@ class DLTIFilter(object):
             Nz = -(Ni + ni[0])
             y_tot = Nz * [0] + y_tot
 
-        ret_seq = seq(y_tot[ni[0] + Ni + Nz:], tuple(ni))
+        start = ni[0] + Ni + Nz
+        ret_seq = seq(y_tot[start:start + len(ni)], tuple(ni))
 
         return ret_seq
 
