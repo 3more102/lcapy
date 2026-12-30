@@ -666,11 +666,11 @@ class NetlistMixin(object):
         namespaces = self.namespaces
         namespace = ''
         for part in parts:
+            namespace += part
             if part not in namespaces:
-                namespace += part
                 namespaces[part] = NetlistNamespace(namespace, self)
-                namespace += '.'
-                namespaces = namespaces[part].namespaces
+            namespace += '.'
+            namespaces = namespaces[part].namespaces
 
     def _noisy(self, resistornames, T='T'):
 

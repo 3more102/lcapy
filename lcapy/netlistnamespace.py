@@ -35,6 +35,7 @@ class NetlistNamespace(object):
         if isinstance(name, int):
             name = '%d' % name
 
+        local_name = name
         name = self.namespace + '.' + name
 
         if name in netlist.nodes:
@@ -47,8 +48,8 @@ class NetlistNamespace(object):
         if name + 'anon1' in netlist._elements:
             return netlist._elements[name + 'anon1']
 
-        if name in self.namespaces:
-            return self.namespaces[name]
+        if local_name in self.namespaces:
+            return self.namespaces[local_name]
 
         raise AttributeError('Unknown element or node name %s' % name)
 
@@ -75,7 +76,7 @@ class NetlistNamespace(object):
 
         nlist = self._netlist
 
-        return '\n'.join([str(cpt) for cpt in nlist._elements.values() if str(cpt).startswith(self.namespace)])
+        return '\n'.join([str(cpt) for cpt in nlist._elements.values() if str(cpt).startswith(self.namespace + '.')])
 
     def __repr__(self):
 
@@ -94,7 +95,7 @@ class NetlistNamespace(object):
 
         netlist = self._netlist.netlist()
         for net in netlist.split('\n'):
-            if net.startswith(self.namespace):
+            if net.startswith(self.namespace + '.'):
                 sch.add(net)
 
         self._sch = sch
